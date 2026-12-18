@@ -1,9 +1,9 @@
 // SMA HR Service Worker — bump VERSION on every release so phones pick up the new files.
-const VERSION = 'v5.2.0';
+const VERSION = 'v5.3.1';
 const CACHE = 'sma-hr-' + VERSION;
 const PRECACHE = [
   './', './index.html', './app.css?v=5', './app.bundle.min.js', './firebase.bundle.min.js', './pwa.bundle.min.js',
-  './sai-enhancements.min.js', './manifest.json', './offline.html', './logo.png', './icon-192.png', './icon-512.png',
+  './sai-enhancements.min.js', './director-emp-edit.js?v=531', './manifest.json', './offline.html', './logo.png', './icon-192.png', './icon-512.png',
   './apple-touch-icon.png', './favicon.png', './vendor/fa/all.min.css', './vendor/fa/webfonts/fa-solid-900.woff2',
   './vendor/fa/webfonts/fa-regular-400.woff2', './vendor/fa/webfonts/fa-brands-400.woff2',
   './vendor/fonts/inter-latin-wght-normal.woff2', './vendor/fonts/inter-latin-ext-wght-normal.woff2',

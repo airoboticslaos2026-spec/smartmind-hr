@@ -32,6 +32,20 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
     else localStorage.setItem(key, str);
   }
 
+  function getUsersList() {
+    if (Array.isArray(window.__users)) return window.__users;
+    return getStore('__users', []);
+  }
+
+  function setUsersList(users) {
+    window.__users = users;
+    try {
+      if (window.DB && window.DB.cache && '__users' in window.DB.cache) {
+        window.DB.cache.__users = users;
+      }
+    } catch (_) {}
+  }
+
   function isDirector() {
     try {
       if (window.FB && window.FB.me && window.FB.me.role === 'director') return true;
@@ -76,7 +90,7 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
     const tbody = document.getElementById('employeesTableBody');
     if (!tbody) return;
 
-    const users = getStore('__users', []);
+    const users = getUsersList();
     const profiles = getStore('wp_profiles', {});
 
     tbody.querySelectorAll('tr').forEach((tr) => {
@@ -315,7 +329,7 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
     }
     if (leaveChanged) setStore('wp_leaves', leaves);
 
-    // 3. Payouts (wp_payouts)
+    // 3. Payouts (wp_payouts + Firestore 'payouts')
     const payouts = getStore('wp_payouts', []);
     if (Array.isArray(payouts)) {
       let payChanged = false;
@@ -324,6 +338,14 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
           if (p.empName === oldName) p.empName = newName;
           if (p.name === oldName) p.name = newName;
           payChanged = true;
+          if (fdb && p.id) {
+            try {
+              await updateDoc(doc(fdb, 'payouts', String(p.id)), {
+                ...(p.empName ? { empName: newName } : {}),
+                ...(p.name ? { name: newName } : {})
+              });
+            } catch (_) {}
+          }
         }
       }
       if (payChanged) setStore('wp_payouts', payouts);
@@ -331,6 +353,30 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
       payouts[newName] = payouts[oldName];
       delete payouts[oldName];
       setStore('wp_payouts', payouts);
+    }
+
+    // 4. Chat messages (wp_chat_messages + Firestore 'chat')
+    const chats = getStore('wp_chat_messages', []);
+    if (Array.isArray(chats)) {
+      let chatChanged = false;
+      for (const c of chats) {
+        if (c && (c.employee === oldName || c.empName === oldName || c.name === oldName)) {
+          if (c.employee === oldName) c.employee = newName;
+          if (c.empName === oldName) c.empName = newName;
+          if (c.name === oldName) c.name = newName;
+          chatChanged = true;
+          if (fdb && c.id) {
+            try {
+              await updateDoc(doc(fdb, 'chat', String(c.id)), {
+                ...(c.employee ? { employee: newName } : {}),
+                ...(c.empName ? { empName: newName } : {}),
+                ...(c.name ? { name: newName } : {})
+              });
+            } catch (_) {}
+          }
+        }
+      }
+      if (chatChanged) setStore('wp_chat_messages', chats);
     }
   }
 
@@ -406,7 +452,7 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
       return;
     }
 
-    const users = getStore('__users', []);
+    const users = getUsersList();
     const renamed = newName !== origName;
     if (renamed) {
       const collision = users.find((u) => u.uid !== uid && cleanName(u.name).toLowerCase() === newName.toLowerCase());
@@ -456,7 +502,7 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
         }
       }
 
-      // 2. Update User record in Firestore & __users (Name + mustChangePassword)
+      // 2. Update User record in Firestore & window.__users (Name + mustChangePassword)
       if (uid) {
         const userPatch = {
           name: newName,
@@ -468,7 +514,16 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
         const uIdx = users.findIndex((u) => u.uid === uid);
         if (uIdx !== -1) {
           users[uIdx] = { ...users[uIdx], ...userPatch };
-          setStore('__users', users);
+          setUsersList(users);
+        }
+      } else if (renamed) {
+        const uIdx = users.findIndex((u) => cleanName(u.name).toLowerCase() === origName.toLowerCase());
+        if (uIdx !== -1) {
+          users[uIdx] = { ...users[uIdx], name: newName, mustChangePassword: mustChangePwd };
+          setUsersList(users);
+          if (fdb && users[uIdx].uid) {
+            await updateDoc(doc(fdb, 'users', users[uIdx].uid), { name: newName, mustChangePassword: mustChangePwd });
+          }
         }
       }
 
@@ -494,13 +549,38 @@ import { doc, setDoc, updateDoc, deleteDoc } from './vendor/firebase/firebase-fi
       modal.classList.add('hidden');
       modal.classList.remove('flex');
 
-      // Refresh UI views
+      // Refresh dropdowns and all UI views
+      const selectIds = ['sheetEmpSelect', 'profileDirectorSelect', 'payoutEmp', 'dirFilterEmp', 'chatEmployeePicker', 'empSalarySelect', 'dirSalEmpSelect'];
+      const wasSelectedOld = {};
+      if (renamed) {
+        selectIds.forEach((id) => {
+          const sel = document.getElementById(id);
+          if (sel && sel.value === origName) wasSelectedOld[id] = true;
+        });
+      }
+      if (typeof window.fillEmployeeSelects === 'function') window.fillEmployeeSelects();
+      if (renamed) {
+        selectIds.forEach((id) => {
+          if (!wasSelectedOld[id]) return;
+          const sel = document.getElementById(id);
+          if (sel && [...sel.options].some((o) => o.value === newName)) {
+            sel.value = newName;
+          }
+        });
+      }
+      if (typeof window.syncShortNamesFromProfiles === 'function') window.syncShortNamesFromProfiles();
+
       if (typeof window.renderEmployeesTab === 'function') window.renderEmployeesTab();
       if (typeof window.renderDirectorTable === 'function') window.renderDirectorTable();
+      if (typeof window.renderDirectorSalary === 'function') window.renderDirectorSalary();
+      if (typeof window.renderEmployeeSalaryTab === 'function') window.renderEmployeeSalaryTab();
       if (typeof window.renderSalaryTab === 'function') window.renderSalaryTab();
       if (typeof window.renderProfileTab === 'function') window.renderProfileTab();
       if (typeof window.renderLeaveSheet === 'function') window.renderLeaveSheet();
+      if (typeof window.renderPendingLeaves === 'function') window.renderPendingLeaves();
+      if (typeof window.renderLeaveActivity === 'function') window.renderLeaveActivity();
       if (typeof window.renderEmployeeData === 'function') window.renderEmployeeData();
+      if (typeof window.renderChat === 'function') window.renderChat();
 
       setTimeout(enhanceEmployeesTable, 50);
 

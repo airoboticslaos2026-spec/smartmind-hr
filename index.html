@@ -142,6 +142,7 @@
                 <button id="tabBtnSalary" onclick="switchTab('salary')" class="hidden px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 whitespace-nowrap flex items-center space-x-2"><i class="fa-solid fa-file-invoice-dollar text-emerald-600"></i><span>Salary & Payouts</span></button>
                 <button id="tabBtnDirector" onclick="switchTab('director')" class="hidden px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 whitespace-nowrap flex items-center space-x-2"><i class="fa-solid fa-file-excel text-emerald-600"></i><span>Director Master Records</span></button>
                 <button id="tabBtnEmployees" onclick="switchTab('employees')" class="hidden px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 whitespace-nowrap flex items-center space-x-2"><i class="fa-solid fa-users text-sky-500"></i><span>Employees</span></button>
+                <button id="tabBtnHolidays" onclick="switchTab('holidays')" class="px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 whitespace-nowrap flex items-center space-x-2"><i class="fa-solid fa-calendar-day text-amber-400"></i><span>Holidays</span></button>
                 <button id="tabBtnChat" onclick="switchTab('chat')" class="px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 whitespace-nowrap flex items-center space-x-2"><i class="fa-solid fa-comments text-sky-400"></i><span>Messages</span></button>
             </div>
 
@@ -875,6 +876,139 @@
                 </form>
             </div>
 
+            <div id="tabHolidaysView" class="hidden space-y-6">
+                <div class="glass p-5 sm:p-6 rounded-3xl shadow-xl border border-white/50 dark:border-slate-800 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-4 dark:border-slate-700">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-900 dark:text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-calendar-day text-amber-400"></i><span>National &amp; Regional Holidays</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1">National holidays recur every year. Regional holidays can be added by the Director and are counted automatically.</p>
+                        </div>
+                        <button type="button" id="holidayExportCsvBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md self-start sm:self-auto">
+                            <i class="fa-solid fa-download mr-1.5"></i>Export Holidays CSV
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-700/70 flex items-center justify-between">
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Filtered Total</div>
+                                <div id="holidayCountTotal" class="text-2xl font-black text-white mt-0.5">0</div>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                                <i class="fa-solid fa-calendar-check text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-900/60 border border-indigo-500/30 flex items-center justify-between">
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">National Holidays</div>
+                                <div id="holidayCountNational" class="text-2xl font-black text-indigo-300 mt-0.5">0</div>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+                                <i class="fa-solid fa-flag text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-900/60 border border-amber-500/30 flex items-center justify-between">
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Regional Holidays</div>
+                                <div id="holidayCountRegional" class="text-2xl font-black text-amber-300 mt-0.5">0</div>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                                <i class="fa-solid fa-map-location-dot text-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label for="holidayCategoryFilter" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Holiday Type</label>
+                            <select id="holidayCategoryFilter" class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 outline-none font-semibold">
+                                <option value="ALL">All Holidays</option>
+                                <option value="NATIONAL">National Holidays</option>
+                                <option value="REGIONAL">Regional Holidays</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="holidayPeriodMode" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Filter Period</label>
+                            <select id="holidayPeriodMode" class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 outline-none font-semibold">
+                                <option value="YEARLY">Yearly</option>
+                                <option value="QUARTERLY">Quarterly</option>
+                                <option value="MONTHLY">Monthly</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="holidayYearSelect" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Year</label>
+                            <select id="holidayYearSelect" class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 outline-none font-semibold"></select>
+                        </div>
+                        <div id="holidayQuarterWrap" class="hidden">
+                            <label for="holidayQuarterSelect" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Quarter</label>
+                            <select id="holidayQuarterSelect" class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 outline-none font-semibold">
+                                <option value="1">Q1 (Jan - Mar)</option>
+                                <option value="2">Q2 (Apr - Jun)</option>
+                                <option value="3">Q3 (Jul - Sep)</option>
+                                <option value="4">Q4 (Oct - Dec)</option>
+                            </select>
+                        </div>
+                        <div id="holidayMonthWrap" class="hidden">
+                            <label for="holidayMonthSelect" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Month</label>
+                            <select id="holidayMonthSelect" class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 outline-none font-semibold">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="holidaysDirectorAddCard" class="hidden p-4 rounded-2xl bg-amber-500/5 border border-amber-500/30 space-y-3">
+                        <div class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center space-x-2">
+                            <i class="fa-solid fa-plus-circle"></i><span>Director: Add Regional Holiday</span>
+                        </div>
+                        <form id="holidayTabAddForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="holidayTabAddDate" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Holiday Date</label>
+                                <input type="date" id="holidayTabAddDate" required class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none font-semibold">
+                            </div>
+                            <div>
+                                <label for="holidayTabAddName" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Regional Holiday Name</label>
+                                <input type="text" id="holidayTabAddName" maxlength="100" required placeholder="e.g. Local Festival Day" class="w-full text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none font-semibold">
+                            </div>
+                            <div class="flex items-end">
+                                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-xs shadow-md transition">
+                                    <i class="fa-solid fa-plus mr-1"></i> Add Regional Holiday
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40">
+                        <table class="w-full text-left border-collapse text-xs min-w-[640px]">
+                            <thead class="bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 font-bold border-b dark:border-slate-700">
+                                <tr>
+                                    <th class="py-3 px-4">Date</th>
+                                    <th class="py-3 px-4">Day</th>
+                                    <th class="py-3 px-4">Holiday Name</th>
+                                    <th class="py-3 px-4">Category</th>
+                                    <th class="py-3 px-4">Schedule</th>
+                                    <th id="holidayActionColHeader" class="py-3 px-4 hidden">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="holidaysTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                    <div id="holidaySummaryFooter" class="text-xs font-semibold text-slate-400 flex items-center justify-between"></div>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -956,6 +1090,7 @@
 
 <div id="saiToastContainer" class="fixed top-4 right-4 z-[99999] space-y-2.5 pointer-events-none max-w-sm w-full px-3"></div>
     <script src="sai-enhancements.min.js" defer></script>
-    <script type="module" src="director-emp-edit.js?v=531"></script>
+    <script type="module" src="director-emp-edit.js?v=532"></script>
+    <script type="module" src="holidays-tab.js?v=532"></script>
 </body>
 </html>

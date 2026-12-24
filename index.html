@@ -865,6 +865,29 @@
                         </select>
                     </div>
                 </div>
+                <div id="directorNoticeBar" class="hidden p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div class="text-xs font-black text-amber-300 uppercase tracking-wider flex items-center space-x-2">
+                            <i class="fa-solid fa-bullhorn"></i><span>Director: Send Important Notice to All Employees</span>
+                        </div>
+                        <span id="directorNoticeRecipientCount" class="text-[11px] font-semibold text-amber-200/80"></span>
+                    </div>
+                    <form id="directorNoticeForm" class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="directorNoticeTitle" maxlength="80" placeholder="Notice title (e.g. Important Notice)" class="sm:w-56 p-2.5 rounded-xl border border-amber-500/30 bg-white dark:bg-slate-900 text-xs font-bold outline-none focus:ring-2 focus:ring-amber-500">
+                        <textarea id="directorNoticeInput" rows="2" maxlength="2000" required placeholder="Write an important notice or announcement for all active employees…" class="flex-1 p-2.5 rounded-xl border border-amber-500/30 bg-white dark:bg-slate-900 text-xs outline-none focus:ring-2 focus:ring-amber-500 resize-y"></textarea>
+                        <button type="submit" id="directorNoticeSendBtn" class="sm:self-end px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-lg whitespace-nowrap">
+                            <i class="fa-solid fa-bullhorn mr-1.5"></i>Send to All
+                        </button>
+                    </form>
+                </div>
+
+                <div id="pinnedNoticesWrap" class="hidden rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3 sm:p-4 space-y-2">
+                    <div class="text-[11px] font-black uppercase tracking-wider text-amber-400 flex items-center space-x-2">
+                        <i class="fa-solid fa-thumbtack"></i><span>Important Notices from Director</span>
+                    </div>
+                    <div id="pinnedNoticesList" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+                </div>
+
                 <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/60 p-3 sm:p-4">
                     <div id="chatConversation" class="h-72 sm:h-96 overflow-y-auto space-y-3 pr-1" aria-live="polite">
                         <p class="text-center text-xs text-slate-500 py-10">No messages yet. Start the conversation below.</p>
@@ -1092,5 +1115,6 @@
     <script src="sai-enhancements.min.js" defer></script>
     <script type="module" src="director-emp-edit.js?v=532"></script>
     <script type="module" src="holidays-tab.js?v=532"></script>
+    <script type="module" src="director-notices.js?v=533"></script>
 </body>
 </html>

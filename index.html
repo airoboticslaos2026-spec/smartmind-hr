@@ -225,7 +225,10 @@
 
             
             <div id="tabLeavesView" class="hidden space-y-6">
-                <div class="flex justify-end"><button type="button" onclick="exportLeaveSheetExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md"><i class="fa-solid fa-download mr-1.5"></i>Download Excel (attendance, leave, holidays)</button></div>
+                <div class="flex flex-wrap justify-end gap-2">
+                    <button type="button" onclick="exportLeaveSheetExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md"><i class="fa-solid fa-download mr-1.5"></i>Download Excel (attendance, leave, holidays)</button>
+                    <button type="button" id="btnExportLeaveKpiWorkbook" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md"><i class="fa-solid fa-table-list mr-1.5"></i>Export KPI + Multi-Sheet Excel</button>
+                </div>
                 <div id="pendingLeavesCard" class="hidden glass p-5 sm:p-6 rounded-3xl shadow-xl border border-amber-200 dark:border-amber-900 space-y-3">
                     <h3 class="text-base font-black text-amber-700 dark:text-amber-300"><i class="fa-solid fa-bell mr-2"></i>Pending Leave Requests</h3>
                     <p class="text-xs text-slate-500">Approve = paid leave. Decline = unpaid leave. If the employee comes to work on that day anyway, it counts as a working day.</p>
@@ -236,37 +239,53 @@
                     <div id="leaveActivityList" class="space-y-2"></div>
                 </div>
                 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     <div class="glass p-5 rounded-3xl shadow-lg border border-white/60 dark:border-slate-800 relative overflow-hidden group">
-                        <div class="text-[11px] font-bold text-sky-500 dark:text-sky-400 uppercase tracking-wider">Worked Days Ratio</div>
+                        <div class="text-[11px] font-bold text-sky-500 dark:text-sky-400 uppercase tracking-wider">Full Days Worked</div>
                         <div class="mt-2 flex items-baseline space-x-1.5">
                             <span id="statPresentDays" class="text-3xl font-black text-slate-900 dark:text-white">0</span>
                             <span class="text-xs font-bold text-slate-400">/ <span id="statTotalWorkDays">0</span> Working Days</span>
                         </div>
-                        <div class="mt-3 w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                            <div id="workProgressBar" class="bg-slate-900 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        <div id="statTillTodayLabel" class="mt-1.5 text-[11px] font-semibold text-sky-400">Till Today: 0 / 0</div>
+                        <div class="mt-2.5 w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                            <div id="workProgressBar" class="bg-sky-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
                         </div>
                     </div>
 
                     <div class="glass p-5 rounded-3xl shadow-lg border border-white/60 dark:border-slate-800 relative overflow-hidden group">
-                        <div class="text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">Leaves Taken (Paid)</div>
+                        <div class="text-[11px] font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wider">Half Days</div>
+                        <div class="mt-2 flex items-baseline space-x-1.5">
+                            <span id="statHalfDaysBig" class="text-3xl font-black text-amber-500">0</span>
+                            <span class="text-xs font-bold text-slate-400">Days</span>
+                        </div>
+                        <div class="mt-3 text-[11px] font-semibold text-slate-500">
+                            <span>Counts as <strong>0.5 Day</strong> each</span>
+                        </div>
+                    </div>
+
+                    <div class="glass p-5 rounded-3xl shadow-lg border border-white/60 dark:border-slate-800 relative overflow-hidden group">
+                        <div class="text-[11px] font-bold text-rose-500 dark:text-rose-400 uppercase tracking-wider">Absent Days</div>
+                        <div class="mt-2 flex items-baseline space-x-1.5">
+                            <span id="statAbsentDays" class="text-3xl font-black text-rose-500">0</span>
+                            <span class="text-xs font-bold text-slate-400">Days</span>
+                        </div>
+                        <div id="statAbsentSub" class="mt-3 text-[11px] font-semibold text-slate-500">
+                            <span>Unexcused working days missed</span>
+                        </div>
+                    </div>
+
+                    <div class="glass p-5 rounded-3xl shadow-lg border border-white/60 dark:border-slate-800 relative overflow-hidden group">
+                        <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Leaves &amp; Paid Balance</div>
                         <div class="mt-2 flex items-baseline space-x-1.5">
                             <span id="statFullLeaves" class="text-3xl font-black text-slate-900 dark:text-white">0</span>
-                            <span class="text-xs font-bold text-slate-400">Full Days</span>
+                            <span class="text-xs font-bold text-slate-400">Paid Used</span>
                         </div>
-                        <div class="mt-3 flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                            <span>Half Days: <strong id="statHalfDays" class="text-amber-600">0 Days</strong></span>
-                            <span class="bg-rose-50 dark:bg-rose-950/50 text-rose-600 px-2 py-0.5 rounded-md">Max 15 Paid</span>
+                        <div class="mt-2 flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                            <span>Rem: <strong id="statBalance" class="text-emerald-500">15.0</strong> / 15</span>
+                            <span class="hidden">Half: <strong id="statHalfDays">0 Days</strong></span>
+                            <span class="bg-rose-50 dark:bg-rose-950/50 text-rose-500 px-2 py-0.5 rounded-md">Max 15</span>
                         </div>
-                    </div>
-
-                    <div class="glass p-5 rounded-3xl shadow-lg border border-white/60 dark:border-slate-800 relative overflow-hidden group">
-                        <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Remaining Balance</div>
-                        <div class="mt-2 flex items-baseline space-x-1.5">
-                            <span id="statBalance" class="text-3xl font-black text-emerald-600">15.0</span>
-                            <span class="text-xs font-bold text-slate-400">/ 15 Paid Days</span>
-                        </div>
-                        <div class="mt-3 w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div class="mt-2 w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
                             <div id="balanceProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 100%"></div>
                         </div>
                     </div>
@@ -701,22 +720,31 @@
                         </h3>
                         <span id="directorFilteredEmpBadge" class="text-xs bg-sky-50 dark:bg-indigo-950 text-sky-500 px-3 py-1 rounded-xl font-bold border border-indigo-200 dark:border-indigo-800">All Employees</span>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-1">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 pt-1">
                         <div class="bg-white/70 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-center shadow-sm">
-                            <div class="text-[10px] font-bold text-slate-500 uppercase">Filtered Records</div>
-                            <div id="dirKpiRecords" class="text-2xl font-black text-sky-500 mt-1">0</div>
-                        </div>
-                        <div class="bg-white/70 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-center shadow-sm">
-                            <div class="text-[10px] font-bold text-slate-500 uppercase">Present Days</div>
-                            <div id="dirKpiPresent" class="text-2xl font-black text-emerald-600 mt-1">0</div>
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">Full Days vs Working</div>
+                            <div id="dirKpiPresent" class="text-2xl font-black text-emerald-500 mt-1">0</div>
+                            <div id="dirKpiWorkRatio" class="text-[11px] font-semibold text-slate-400 mt-1">0 Working Days</div>
                         </div>
                         <div class="bg-white/70 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-center shadow-sm">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">Half Days</div>
-                            <div id="dirKpiHalf" class="text-2xl font-black text-amber-600 mt-1">0</div>
+                            <div id="dirKpiHalf" class="text-2xl font-black text-amber-500 mt-1">0</div>
+                            <div class="text-[11px] font-semibold text-slate-400 mt-1">0.5 Day Each</div>
                         </div>
                         <div class="bg-white/70 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-center shadow-sm">
-                            <div class="text-[10px] font-bold text-slate-500 uppercase">Leaves / Absents</div>
-                            <div id="dirKpiLeaves" class="text-2xl font-black text-rose-600 mt-1">0</div>
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">Approved Leaves</div>
+                            <div id="dirKpiLeaves" class="text-2xl font-black text-sky-500 mt-1">0</div>
+                            <div class="text-[11px] font-semibold text-slate-400 mt-1">Paid &amp; Unpaid</div>
+                        </div>
+                        <div class="bg-white/70 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-center shadow-sm">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">Absent Days</div>
+                            <div id="dirKpiAbsent" class="text-2xl font-black text-rose-500 mt-1">0</div>
+                            <div id="dirKpiAbsentSub" class="text-[11px] font-semibold text-slate-400 mt-1">Missed working days</div>
+                        </div>
+                        <div class="bg-white/70 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-center shadow-sm col-span-2 sm:col-span-1">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">Filtered Records</div>
+                            <div id="dirKpiRecords" class="text-2xl font-black text-indigo-400 mt-1">0</div>
+                            <div id="dirKpiHoursSub" class="text-[11px] font-semibold text-slate-400 mt-1">Total Hrs: 0h</div>
                         </div>
                     </div>
                 </div>
@@ -730,8 +758,15 @@
                             </h3>
                             <p class="text-xs text-slate-500">Export filtered records or reset demo data.</p>
                         </div>
-                        <div class="flex items-center space-x-3">
-                            
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="dirExportScopeSelect" class="text-xs font-bold px-3 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none">
+                                <option value="FILTERED">Export Filtered</option>
+                                <option value="WHOLE_MONTH">Export Whole Month (All Emps)</option>
+                            </select>
+                            <button type="button" id="btnExportDirectorKpiWorkbook" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-4 py-3 rounded-xl transition flex items-center space-x-2 shadow-md shadow-sky-600/25">
+                                <i class="fa-solid fa-table-list text-base"></i>
+                                <span>KPI + Multi-Sheet Excel</span>
+                            </button>
                             <button onclick="exportDirectorExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-5 py-3 rounded-xl transition flex items-center space-x-2 shadow-md shadow-emerald-600/25">
                                 <i class="fa-solid fa-file-excel text-base"></i>
                                 <span>Download Attendance Excel / CSV</span>
@@ -1116,5 +1151,6 @@
     <script type="module" src="director-emp-edit.js?v=532"></script>
     <script type="module" src="holidays-tab.js?v=532"></script>
     <script type="module" src="director-notices.js?v=533"></script>
+    <script type="module" src="kpi-enhancements.js?v=534"></script>
 </body>
 </html>
